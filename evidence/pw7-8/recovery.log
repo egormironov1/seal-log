@@ -1,0 +1,30 @@
+Failure UTC: 2026-12-13T18:13:46Z
+Continuing with the original failure timestamp.
+New empty volume: seal-log-pw78-empty-1797185626
+Previous records are unavailable:
+{
+  "objects": []
+}
+
+Restored volume: seal-log-pw78-restored-1797185626
+MATCH: all original records and their fields are identical.
+Total restored records: 5
+{"id":1,"name":"Cabinet 1","location":"Room 1","seal":"PW78-1"}
+{"id":2,"name":"Cabinet 2","location":"Room 2","seal":"PW78-2"}
+{"id":3,"name":"Cabinet 3","location":"Room 3","seal":"PW78-3"}
+{"id":4,"name":"Cabinet 4","location":"Room 4","seal":"PW78-4"}
+{"id":5,"name":"Cabinet 5","location":"Room 5","seal":"PW78-5"}
+Cabinet 6 and Cabinet 7 are absent.
+
+New record successfully created and read back:
+{"id":6,"name":"Cabinet Recovered","location":"Room R","seal":"PW78-R"}
+Snapshot UTC: 2026-12-13T18:10:57Z
+Failure UTC: 2026-12-13T18:13:46Z
+Read/write verified UTC: 2026-12-13T18:15:50Z
+Recovery time: 124 seconds
+RTO target: 600 seconds. Result: MET
+Potential data loss window: 169 seconds
+RPO target: 900 seconds. Result: MET
+Actually lost: 2 records (Cabinet 6 and Cabinet 7)
+Reading and writing: PASS
+Experiment completed.

@@ -1,0 +1,9 @@
+Snapshot UTC: 2026-12-13T18:10:57Z
+Failure UTC: 2026-12-13T18:13:46Z
+Read/write verified UTC: 2026-12-13T18:15:50Z
+Recovery time: 124 seconds
+RTO target: 600 seconds. Result: MET
+Potential data loss window: 169 seconds
+RPO target: 900 seconds. Result: MET
+Actually lost: 2 records (Cabinet 6 and Cabinet 7)
+Reading and writing: PASS

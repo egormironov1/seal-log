@@ -161,3 +161,215 @@ Start the existing container again:
 ```bash
 docker start seal-log
 ```
+
+## Practical Works 7–8: SaaS Data Backup and Recovery
+
+- [Experiment report](docs/PW7_8_REPORT.md)
+- [Backup script](scripts/backup.sh)
+- [Recovery script](scripts/recover.sh)
+- [API responses and logs](evidence/pw7-8/)
+
+SQLite stores all application data in `/data/seal-log.db`.
+The experiment uses Office B because its plan allows 20 objects.
+Backups are stored in `backups/`, outside the working Docker volume.
+
+### Reproduce the experiment
+
+Requirements: Ubuntu, Docker, Bash, curl, jq and Python 3.
+Run from the repository directory in a fresh Docker test environment.
+The names `seal-log-pw78` and `seal-log-pw78-data` must be unused,
+and port 8000 must be available.
+
+```bash
+set -euo pipefail
+mkdir -p backups evidence/pw7-8
+
+sudo docker build -t seal-log:lab .
+sudo docker volume create seal-log-pw78-data
+
+sudo docker run --rm \
+  -v seal-log-pw78-data:/data \
+  seal-log:lab flask --app app init-db
+
+sudo docker run -d --name seal-log-pw78 \
+  -p 127.0.0.1:8000:8000 \
+  -v seal-log-pw78-data:/data seal-log:lab
+
+curl -fsS --retry 20 --retry-all-errors --retry-delay 1 \
+  http://127.0.0.1:8000/health
+
+create_record() {
+  curl -fsS http://127.0.0.1:8000/objects \
+    -H 'Authorization: Bearer demo-token-b' \
+    -H 'Content-Type: application/json' \
+    -d "{\"name\":\"Cabinet $1\",\"location\":\"Room $1\",\"seal_number\":\"PW78-$1\"}"
+}
+
+for i in 1 2 3 4 5; do
+  create_record "$i"
+done
+
+curl -fsS http://127.0.0.1:8000/objects \
+  -H 'Authorization: Bearer demo-token-b' \
+  | jq -S . > evidence/pw7-8/before-backup.json
+
+bash scripts/backup.sh | tee evidence/pw7-8/backup.log
+
+curl -fsS --retry 20 --retry-all-errors --retry-delay 1 \
+  http://127.0.0.1:8000/health
+
+for i in 6 7; do
+  create_record "$i"
+done
+
+curl -fsS http://127.0.0.1:8000/objects \
+  -H 'Authorization: Bearer demo-token-b' \
+  | jq -S . > evidence/pw7-8/seven-before-failure.json
+
+bash scripts/recover.sh | tee evidence/pw7-8/recovery.log
+```
+
+The backup script stops the application, records the snapshot timestamp,
+archives `/data` and restarts the application.
+
+The recovery script records the failure time, switches the application to
+a new empty volume and verifies that the previous records are unavailable.
+It then restores the archive into another newly created volume.
+
+At each pause, inspect the output and press Enter. The script compares the
+complete original and restored JSON responses, checks that Cabinet 6 and
+Cabinet 7 are absent, creates a new object and reads it back.
+
+If the initial empty-volume startup check fails, the script can continue
+using the saved failure timestamp. After successful completion, use a
+separate fresh test environment for another full experiment.
+
+### Results recorded on 13 December 2026
+
+All timestamps are UTC.
+
+- Snapshot: 18:10:57.
+- Failure: 18:13:46.
+- Reading and writing verified: 18:15:50.
+- Recovery time: 124 seconds.
+- Potential data loss window: 169 seconds.
+- Actual loss: two objects, Cabinet 6 and Cabinet 7.
+- RTO target: 600 seconds, met.
+- RPO target: 900 seconds, met.
+
+### Demonstration
+
+Show that the restore target is a newly created volume.
+After restoration, show the five original objects before creating new data.
+Exactly five objects return because Cabinet 6 and Cabinet 7 were created
+after the snapshot.
+
+More frequent successful backups reduce the possible data loss window.
+Less frequent backups increase it. Protection against loss of the whole VM
+requires another backup copy on a separate system.
+
+## Practical Works 7–8: SaaS Data Backup and Recovery
+
+- [Experiment report](docs/PW7_8_REPORT.md)
+- [Backup script](scripts/backup.sh)
+- [Recovery script](scripts/recover.sh)
+- [API responses and logs](evidence/pw7-8/)
+
+SQLite stores all application data in `/data/seal-log.db`.
+The experiment uses Office B because its plan allows 20 objects.
+Backups are stored in `backups/`, outside the working Docker volume.
+
+### Reproduce the experiment
+
+Requirements: Ubuntu, Docker, Bash, curl, jq and Python 3.
+Run from the repository directory in a fresh Docker test environment.
+The names `seal-log-pw78` and `seal-log-pw78-data` must be unused,
+and port 8000 must be available.
+
+```bash
+set -euo pipefail
+mkdir -p backups evidence/pw7-8
+
+sudo docker build -t seal-log:lab .
+sudo docker volume create seal-log-pw78-data
+
+sudo docker run --rm \
+  -v seal-log-pw78-data:/data \
+  seal-log:lab flask --app app init-db
+
+sudo docker run -d --name seal-log-pw78 \
+  -p 127.0.0.1:8000:8000 \
+  -v seal-log-pw78-data:/data seal-log:lab
+
+curl -fsS --retry 20 --retry-all-errors --retry-delay 1 \
+  http://127.0.0.1:8000/health
+
+create_record() {
+  curl -fsS http://127.0.0.1:8000/objects \
+    -H 'Authorization: Bearer demo-token-b' \
+    -H 'Content-Type: application/json' \
+    -d "{\"name\":\"Cabinet $1\",\"location\":\"Room $1\",\"seal_number\":\"PW78-$1\"}"
+}
+
+for i in 1 2 3 4 5; do
+  create_record "$i"
+done
+
+curl -fsS http://127.0.0.1:8000/objects \
+  -H 'Authorization: Bearer demo-token-b' \
+  | jq -S . > evidence/pw7-8/before-backup.json
+
+bash scripts/backup.sh | tee evidence/pw7-8/backup.log
+
+curl -fsS --retry 20 --retry-all-errors --retry-delay 1 \
+  http://127.0.0.1:8000/health
+
+for i in 6 7; do
+  create_record "$i"
+done
+
+curl -fsS http://127.0.0.1:8000/objects \
+  -H 'Authorization: Bearer demo-token-b' \
+  | jq -S . > evidence/pw7-8/seven-before-failure.json
+
+bash scripts/recover.sh | tee evidence/pw7-8/recovery.log
+```
+
+The backup script stops the application, records the snapshot timestamp,
+archives `/data` and restarts the application.
+
+The recovery script records the failure time, switches the application to
+a new empty volume and verifies that the previous records are unavailable.
+It then restores the archive into another newly created volume.
+
+At each pause, inspect the output and press Enter. The script compares the
+complete original and restored JSON responses, checks that Cabinet 6 and
+Cabinet 7 are absent, creates a new object and reads it back.
+
+If the initial empty-volume startup check fails, the script can continue
+using the saved failure timestamp. After successful completion, use a
+separate fresh test environment for another full experiment.
+
+### Results recorded on 13 December 2026
+
+All timestamps are UTC.
+
+- Snapshot: 18:10:57.
+- Failure: 18:13:46.
+- Reading and writing verified: 18:15:50.
+- Recovery time: 124 seconds.
+- Potential data loss window: 169 seconds.
+- Actual loss: two objects, Cabinet 6 and Cabinet 7.
+- RTO target: 600 seconds, met.
+- RPO target: 900 seconds, met.
+
+### Demonstration
+
+Show that the restore target is a newly created volume.
+After restoration, show the five original objects before creating new data.
+Exactly five objects return because Cabinet 6 and Cabinet 7 were created
+after the snapshot.
+
+More frequent successful backups reduce the possible data loss window.
+Less frequent backups increase it. Protection against loss of the whole VM
+requires another backup copy on a separate system.

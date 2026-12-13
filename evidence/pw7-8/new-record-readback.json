@@ -1,0 +1,12 @@
+{
+  "created_at": "2026-12-13 18:15:50",
+  "current_seal": {
+    "id": 6,
+    "installed_at": "2026-12-13 18:15:50",
+    "number": "PW78-R"
+  },
+  "id": 6,
+  "location": "Room R",
+  "name": "Cabinet Recovered",
+  "tenant_id": "B"
+}
